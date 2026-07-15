@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>命定色結果 - 我的命定妝色</title>
+  <meta name="description" content="查看您的十二型命定色分析結果，並前往專屬妝色試妝">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=Noto+Serif+TC:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <link rel="stylesheet" href="css/style.css?v=6">
+  <style>
+    .result-section {
+      display: flex;
+      flex-direction: column;
+      gap: 32px;
+      width: 100%;
+    }
+    
+    .destiny-card {
+      text-align: center;
+      padding: 48px 24px;
+      border-radius: 20px;
+    }
+    
+    .season-badge {
+      display: inline-block;
+      padding: 6px 20px;
+      color: #fff;
+      border-radius: 100px;
+      font-size: 13px;
+      letter-spacing: 0.15em;
+      margin-bottom: 20px;
+      font-family: 'Cormorant Garamond', serif;
+      font-style: italic;
+      font-weight: 600;
+      transition: all 0.4s ease;
+    }
+    .badge-spring { background: #E89E9F; box-shadow: 0 4px 12px rgba(232,158,159,0.3); }
+    .badge-summer { background: #84A59D; box-shadow: 0 4px 12px rgba(132,165,157,0.3); }
+    .badge-autumn { background: #DDA77B; box-shadow: 0 4px 12px rgba(221,167,123,0.3); }
+    .badge-winter { background: #6E7B91; box-shadow: 0 4px 12px rgba(110,123,145,0.3); }
+    
+    .result-title {
+      font-size: clamp(28px, 6vw, 36px);
+      color: var(--text-dark);
+      margin-bottom: 16px;
+      letter-spacing: 0.1em;
+      font-weight: 600;
+    }
+    
+    .result-desc {
+      color: var(--text-muted);
+      line-height: 2;
+      font-size: 15px;
+      max-width: 600px;
+      margin: 0 auto 40px auto;
+      text-align: justify;
+      font-weight: 400;
+    }
+    
+    .palette-container {
+      margin-top: 32px;
+    }
+    
+    .palette-title {
+      font-size: 16px;
+      color: var(--text-dark);
+      margin-bottom: 24px;
+      text-align: center;
+      letter-spacing: 0.1em;
+      font-weight: 500;
+    }
+    
+    .color-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 16px;
+      max-width: 400px;
+      margin: 0 auto;
+    }
+    
+    .color-swatch-wrapper {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+    
+    /* 3D 玻璃球色票 */
+    .color-swatch {
+      width: 100%;
+      aspect-ratio: 1;
+      border-radius: 50%;
+      border: 2.5px solid rgba(255,255,255,0.9);
+      position: relative;
+      transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+      box-shadow:
+        0 6px 16px rgba(0,0,0,0.15),
+        inset 0 -4px 8px rgba(0,0,0,0.12),
+        inset 0 4px 10px rgba(255,255,255,0.4);
+    }
+    .color-swatch::before {
+      content: ''; position: absolute;
+      top: 18%; left: 20%; width: 38%; height: 32%;
+      background: radial-gradient(ellipse, rgba(255,255,255,0.75) 0%, transparent 80%);
+      border-radius: 50%; pointer-events: none;
+    }
+    .color-swatch-wrapper:hover .color-swatch {
+      transform: translateY(-8px) scale(1.18);
+      box-shadow:
+        0 16px 32px rgba(0,0,0,0.2),
+        inset 0 -4px 10px rgba(0,0,0,0.15),
+        inset 0 4px 12px rgba(255,255,255,0.5);
+    }
+    .color-name {
+      font-size: 11px;
+      color: var(--text-muted);
+      letter-spacing: 0.06em;
+      white-space: nowrap;
+      font-family: 'Noto Serif TC', serif;
+    }
+
+    /* 搭配建議區塊 */
+    .recommendation-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 20px;
+    }
+    @media (min-width: 768px) {
+      .recommendation-grid { grid-template-columns: 1fr 1fr; }
+    }
+    .rec-card {
+      align-items: flex-start;
+      padding: 32px;
+      height: 100%;
+    }
+    .rec-icon {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 32px;
+      font-weight: 600;
+      color: rgba(200, 160, 140, 0.4);
+      margin-bottom: 16px;
+      position: relative;
+      transition: all 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+      display: inline-block;
+    }
+    .rec-icon::after {
+      content: ''; position: absolute; left: 0; bottom: -4px; width: 24px; height: 1.5px; background: var(--accent-main);
+      transition: width 0.5s ease;
+    }
+    .rec-card:hover .rec-icon {
+      color: var(--accent-main); transform: translateX(8px);
+    }
+    .rec-card:hover .rec-icon::after {
+      width: 100%;
+    }
+    .rec-title { font-size: 18px; color: var(--text-dark); margin-bottom: 12px; font-weight: 500; }
+    .rec-text { font-size: 14px; color: var(--text-muted); line-height: 1.8; text-align: justify; }
+
+    /* 開發者模擬與過渡效果 */
+    .dev-controls {
+      background: rgba(255,255,255,0.7);
+      border: 1px dashed var(--accent-main);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 24px;
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .dev-controls label { font-size: 13px; color: var(--accent-main); font-weight: 500; }
+    .dev-controls select {
+      padding: 10px; border-radius: 8px; border: 1px solid rgba(0,0,0,0.1);
+      outline: none; font-family: inherit; font-size: 14px;
+    }
+    
+    #dynamic-content {
+      transition: opacity 0.4s ease;
+    }
+
+    .btn-group {
+      flex-wrap: wrap;
+    }
+
+    .btn-group .btn-save {
+      flex: 1.2;
+    }
+
+    /* 命定色卡片 — 流光邊框 */
+    @property --angle { syntax: '<angle>'; initial-value: 0deg; inherits: false; }
+    .destiny-card {
+      border: 2px solid transparent;
+      background-clip: padding-box;
+      position: relative;
+    }
+    .destiny-card::after {
+      content: '';
+      position: absolute; inset: -2px;
+      border-radius: 22px;
+      background: conic-gradient(
+        from var(--angle),
+        rgba(242,132,130,0.6), rgba(246,189,96,0.4),
+        rgba(132,165,157,0.5), rgba(74,93,138,0.5),
+        rgba(242,132,130,0.6)
+      );
+      z-index: -1;
+      animation: borderSpin 6s linear infinite;
+    }
+    @keyframes borderSpin {
+      to { --angle: 360deg; }
+    }
+  </style>
+</head>
+<body data-season="summer">
+
+  <button class="fixed-hamburger mobile-ui-only" onclick="toggleMenu()">
+    <span></span>
+    <span></span>
+    <span></span>
+  </button>
+
+  <div class="sidebar-overlay mobile-ui-only" id="sidebarOverlay" onclick="toggleMenu()"></div>
+  <aside class="sidebar mobile-ui-only" id="sidebar">
+    <div class="sidebar-header">
+      <h2>功能選單</h2>
+      <button class="close-btn" onclick="toggleMenu()">×</button>
+    </div>
+    <ul class="sidebar-menu">
+      <li><a href="index.html#main-app">首頁</a></li>
+      <li><a href="makeup-tryon.html" class="active">命定妝色</a></li>
+      <li><a href="color-match.html">顏色搭配推薦</a></li>
+      <li><a href="hair-color.html">髮色推薦</a></li>
+      <li><a href="newlogin.html">我的帳戶</a></li>
+    </ul>
+  </aside>
+
+  <header class="main-header">
+    <div class="header-container">
+      <div class="logo">色彩鑑定</div>
+      
+      <nav class="desktop-nav desktop-ui-only">
+        <a href="index.html#main-app">首頁</a>
+        <a href="makeup-tryon.html" class="active">命定妝色</a>
+        <a href="color-match.html">顏色搭配推薦</a>
+        <a href="hair-color.html">髮色推薦</a>
+        <a href="newlogin.html">我的帳戶</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="app-container">
+    <div class="content-wrapper">
+      
+      <!-- 開發者模擬切換器 (前端暫定) -->
+      <div class="dev-controls fade-in delay-1" style="width: 100%;">
+        <label for="mockApiSelector">※ 開發模擬：切換後端 API 傳入的會員命定色參數</label>
+        <select id="mockApiSelector" onchange="renderResult(this.value, true)">
+          <optgroup label="春季型">
+            <option value="light-spring">亮春型</option>
+            <option value="warm-spring">暖春型</option>
+            <option value="bright-spring">豔春型</option>
+          </optgroup>
+          <optgroup label="夏季型">
+            <option value="light-summer">亮夏型</option>
+            <option value="cool-summer" selected>冷夏型 (預設)</option>
+            <option value="soft-summer">柔夏型</option>
+          </optgroup>
+          <optgroup label="秋季型">
+            <option value="soft-autumn">柔秋型</option>
+            <option value="warm-autumn">暖秋型</option>
+            <option value="deep-autumn">深秋型</option>
+          </optgroup>
+          <optgroup label="冬季型">
+            <option value="bright-winter">豔冬型</option>
+            <option value="cool-winter">冷冬型</option>
+            <option value="deep-winter">深冬型</option>
+          </optgroup>
+        </select>
+      </div>
+
+      <a href="index.html#main-app" class="back-btn fade-in delay-1" style="align-self: flex-start;">
+        <svg fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M9.707 16.707a1 1 0 01-1.414 0l-6-6a1 1 0 010-1.414l6-6a1 1 0 011.414 1.414L5.414 9H17a1 1 0 110 2H5.414l4.293 4.293a1 1 0 010 1.414z" clip-rule="evenodd"></path></svg>
+        返回首頁
+      </a>
+
+      <div class="result-section" id="dynamic-content">
+        
+        <!-- 動態命定色結果卡片 -->
+        <div class="glass-card destiny-card fade-in delay-2">
+          <div class="season-badge" id="ui-badge">載入中...</div>
+          <h1 class="result-title" id="ui-title">載入中...</h1>
+          
+          <p class="result-desc" id="ui-desc">
+            --
+          </p>
+
+          <div class="palette-container">
+            <h3 class="palette-title">最佳提亮色 Top 5</h3>
+            <div class="color-grid" id="ui-colors">
+               <!-- 色票會由 JS 注入 -->
+            </div>
+          </div>
+        </div>
+
+        <!-- 專屬推薦 -->
+        <h2 class="page-title fade-in delay-3" style="margin-bottom: 0; margin-top: 16px;">專屬搭配建議</h2>
+        
+        <div class="recommendation-grid fade-in delay-4">
+          <div class="glass-card rec-card">
+            <div class="rec-icon">01</div>
+            <h3 class="rec-title">服裝穿搭</h3>
+            <p class="rec-text">建議根據您的最佳色彩選擇大面積服飾。可以運用同色系漸層搭配，或是讓提亮色成為全身穿搭的焦點，自然展現氣質與高級感。</p>
+          </div>
+          
+          <div class="glass-card rec-card">
+            <div class="rec-icon">02</div>
+            <h3 class="rec-title">彩妝選擇</h3>
+            <p class="rec-text">粉底冷暖調應與您的色彩屬性一致。唇彩與腮紅選用推薦色系能讓膚色瞬間提亮，達到最自然的去黃顯白效果。</p>
+          </div>
+          
+          <div class="glass-card rec-card">
+            <div class="rec-icon">03</div>
+            <h3 class="rec-title">髮色建議</h3>
+            <p class="rec-text">與您瞳孔和膚色調性相符的髮色能讓整個人看起來更有精神。春、秋型適合帶暖意的色澤；夏、冬型則適合冷調或帶點霧感的深色。</p>
+          </div>
+          
+          <div class="glass-card rec-card">
+            <div class="rec-icon">04</div>
+            <h3 class="rec-title">飾品配件</h3>
+            <p class="rec-text">金銀飾品的選擇是提升質感的關鍵。暖色型（春秋）適合黃金、玫瑰金；冷色型（夏冬）適合白金、銀飾。飾品的亮面或霧面也可根據類型微調。</p>
+          </div>
+        </div>
+
+        <div class="btn-group fade-in delay-4">
+          <button class="btn-cancel" onclick="window.print()">儲存結果</button>
+          <button class="btn-save" onclick="goTryon()">前往命定妝色試妝</button>
+          <button class="btn-cancel" onclick="location.href='camera.html'">重新分析</button>
+        </div>
+
+      </div>
+
+    </div>
+  </main>
+
+  <footer class="main-footer fade-in delay-4">
+    &copy; 2026 色彩鑑定. All Rights Reserved.
+  </footer>
+
+  <script>
+    function toggleMenu() {
+      const sidebar = document.getElementById('sidebar');
+      const overlay = document.getElementById('sidebarOverlay');
+      sidebar.classList.toggle('active');
+      overlay.classList.toggle('active');
+    }
+
+    function goTryon() {
+      const selector = document.getElementById('mockApiSelector');
+      const typeId = selector?.value || localStorage.getItem('userColorType') || 'cool-summer';
+      location.href = `makeup-tryon.html?type=${encodeURIComponent(typeId)}`;
+    }
+
+    // ================= 前端模擬 JSON 資料 =================
+    const apiDataMock = {
+      "light-spring": {
+        badgeClass: "badge-spring", badgeLabel: "亮春", title: "亮春型",
+        desc: "適合像水彩畫般通透的顏色。這類人膚色薄且透亮，適合低濃度、高明度的馬卡龍色，如蜜桃粉或薄荷綠，能映襯出皮膚的清澈感。",
+        colors: [
+          { hex: "#FFC5B3", name: "蜜桃粉" }, { hex: "#A8E6CF", name: "薄荷綠" },
+          { hex: "#FFF1B0", name: "檸檬黃" }, { hex: "#BBE5F1", name: "嬰兒藍" },
+          { hex: "#FDFBF7", name: "象牙白" }
+        ]
+      },
+      "warm-spring": {
+        badgeClass: "badge-spring", badgeLabel: "暖春", title: "暖春型",
+        desc: "色彩屬性最溫暖的一群。適合黃色基調明顯、飽和度中上的色彩，如鮮奶油、珊瑚橘。穿上這些顏色會讓臉部看起來紅潤健康，充滿陽光感。",
+        colors: [
+          { hex: "#FA9F7A", name: "珊瑚橘" }, { hex: "#FDF4CD", name: "鮮奶油" },
+          { hex: "#F7D060", name: "暖金黃" }, { hex: "#F18A9E", name: "桃紅" },
+          { hex: "#B4D661", name: "陽光綠" }
+        ]
+      },
+      "bright-spring": {
+        badgeClass: "badge-spring", badgeLabel: "豔春", title: "豔春型",
+        desc: "關鍵在於「對比」。適合極度清脆、不帶灰調的色彩，如亮星黃、康乃馨粉。強烈的色澤能帶出你眼眸的閃爍感，不被衣服蓋過風采。",
+        colors: [
+          { hex: "#FCEE21", name: "亮星黃" }, { hex: "#F98BBB", name: "康乃馨粉" },
+          { hex: "#6EEB83", name: "翠綠" }, { hex: "#4E8DF5", name: "湛藍" },
+          { hex: "#FF9F43", name: "活力橘" }
+        ]
+      },
+      "light-summer": {
+        badgeClass: "badge-summer", badgeLabel: "亮夏", title: "亮夏型",
+        desc: "夏季中最輕盈的一群。適合粉質、帶冷調的淡色，如嬰兒藍、粉紫色。過重的顏色會顯得沉重，唯有輕柔色調能襯托出你如精靈般的清冷氣質。",
+        colors: [
+          { hex: "#ADD8E6", name: "嬰兒藍" }, { hex: "#E0BBE4", name: "粉紫" },
+          { hex: "#F5C6D6", name: "石竹粉" }, { hex: "#C3ECD0", name: "柔綠" },
+          { hex: "#E2E8F0", name: "淡灰" }
+        ]
+      },
+      "cool-summer": {
+        badgeClass: "badge-summer", badgeLabel: "冷夏", title: "冷夏型",
+        desc: "完全不帶暖色，適合純粹的冷色，如天藍、冰粉紅。這類人穿上帶黃的顏色會顯得臉色蠟黃，而冷色調能瞬間讓皮膚顯得白皙透亮。",
+        colors: [
+          { hex: "#7EB6FF", name: "天藍" }, { hex: "#F0BEE3", name: "冰粉紅" },
+          { hex: "#9CE1D9", name: "薄荷藍" }, { hex: "#BEA9DE", name: "丁香紫" },
+          { hex: "#AAB2BD", name: "冷鋼灰" }
+        ]
+      },
+      "soft-summer": {
+        badgeClass: "badge-summer", badgeLabel: "柔夏", title: "柔夏型",
+        desc: "最具「莫蘭迪」感。適合帶灰調、曖昧不明的色彩，如煙灰粉、鼠尾草綠。這種低飽和色彩能與你溫潤的五官完美融合，呈現出極致的高級知性美。",
+        colors: [
+          { hex: "#CCACB1", name: "煙灰粉" }, { hex: "#9EAF9B", name: "鼠尾草綠" },
+          { hex: "#8E9EAB", name: "莫蘭迪藍" }, { hex: "#9D96A8", name: "霧紫" },
+          { hex: "#A2999E", name: "灰褐" }
+        ]
+      },
+      "soft-autumn": {
+        badgeClass: "badge-autumn", badgeLabel: "柔秋", title: "柔秋型",
+        desc: "溫暖但內斂，適合帶灰調的大地色，如藕荷色、卡其色。這類人不需要太尖銳的對比，溫柔的灰調能讓皮膚看起來細膩平滑，富有層次感。",
+        colors: [
+          { hex: "#C4B1A7", name: "藕荷色" }, { hex: "#C2B280", name: "卡其色" },
+          { hex: "#BD8D84", name: "豆沙色" }, { hex: "#9F9A7B", name: "橄欖褐" },
+          { hex: "#D3CBB8", name: "燕麥灰" }
+        ]
+      },
+      "warm-autumn": {
+        badgeClass: "badge-autumn", badgeLabel: "暖秋", title: "暖秋型",
+        desc: "標準的深秋落葉色系。適合楓葉紅、芥末黃、鐵鏽橘。這些色彩與你體內的暖色調共鳴，能給人一種豐盈、華麗且充滿生命力的安定感。",
+        colors: [
+          { hex: "#B45B4B", name: "楓葉紅" }, { hex: "#D7A643", name: "芥末黃" },
+          { hex: "#B9663B", name: "鐵鏽橘" }, { hex: "#7A8143", name: "深橄欖" },
+          { hex: "#896043", name: "落葉棕" }
+        ]
+      },
+      "deep-autumn": {
+        badgeClass: "badge-autumn", badgeLabel: "深秋", title: "深秋型",
+        desc: "量感最強的秋季型。適合深邃、濃郁的顏色，如森林綠、巧克力色。這類顏色能壓得住你深邃的眼神與濃郁的髮色，顯得從容且有氣場。",
+        colors: [
+          { hex: "#385E3A", name: "森林綠" }, { hex: "#5B3C31", name: "巧克力" },
+          { hex: "#6A2C31", name: "深酒紅" }, { hex: "#975A28", name: "焦糖棕" },
+          { hex: "#4D4139", name: "深茶色" }
+        ]
+      },
+      "bright-winter": {
+        badgeClass: "badge-winter", badgeLabel: "豔冬", title: "豔冬型",
+        desc: "適合高對比、極其乾淨的顏色，如皇家藍、檸檬黃。你的五官自帶光芒，穿上黑白對比或飽和度爆表的顏色，反而能讓五官更鮮明、立體。",
+        colors: [
+          { hex: "#2752E1", name: "皇家藍" }, { hex: "#EDEF3D", name: "檸檬黃" },
+          { hex: "#E32148", name: "正冰紅" }, { hex: "#08B46C", name: "透翠綠" },
+          { hex: "#1A1A1A", name: "耀眼黑" }
+        ]
+      },
+      "cool-winter": {
+        badgeClass: "badge-winter", badgeLabel: "冷冬", title: "冷冬型",
+        desc: "極致的冰冷色彩，如寶石藍、正紫色、純白。不能有任何黃調或暖意，純粹的冷色能讓你顯得乾淨俐落，營造出一種高冷、不易親近眼神祕感。",
+        colors: [
+          { hex: "#1A4EB1", name: "寶石藍" }, { hex: "#7D2894", name: "正紫" },
+          { hex: "#D43962", name: "冷桃紅" }, { hex: "#FFFFFF", name: "純白" },
+          { hex: "#B8C0C8", name: "銀" }
+        ]
+      },
+      "deep-winter": {
+        badgeClass: "badge-winter", badgeLabel: "深冬", title: "深冬型",
+        desc: "最能駕馭「黑色」的類型。適合沉重、深沉的冷色，如勃根地紅、深藍、碳灰。飽和度高的暗色調能襯托出皮膚的透明度，展現神祕而高級的氣場。",
+        colors: [
+          { hex: "#4D0014", name: "勃根地紅" }, { hex: "#101639", name: "深藍" },
+          { hex: "#26292C", name: "碳灰" }, { hex: "#28112F", name: "深紫" },
+          { hex: "#0E291C", name: "墨綠" }
+        ]
+      }
+    };
+
+    // 負責將資料渲染到 DOM 上的函數
+    function renderResultView(typeId) {
+      const container = document.getElementById('dynamic-content');
+      container.style.opacity = 0; // 淡出
+
+      setTimeout(() => {
+        const data = apiDataMock[typeId];
+        if (!data) return;
+
+        // 徽章
+        const badge = document.getElementById('ui-badge');
+        badge.className = 'season-badge ' + data.badgeClass;
+        badge.textContent = data.badgeLabel;
+
+        // 標題與描述
+        document.getElementById('ui-title').textContent = data.title;
+        document.getElementById('ui-desc').textContent = data.desc;
+
+        // 色票渲染
+        const colorsHtml = data.colors.map(c => `
+          <div class="color-swatch-wrapper">
+            <div class="color-swatch" style="background-color: ${c.hex}"></div>
+            <span class="color-name">${c.name}</span>
+          </div>
+        `).join('');
+        document.getElementById('ui-colors').innerHTML = colorsHtml;
+
+        container.style.opacity = 1; // 載入完畢淡入
+      }, 300);
+    }
+
+    // 初始化（支援網址參數傳遞，例如 ?type=light-spring）
+    function initDestinyResult() {
+      const urlParams = new URLSearchParams(window.location.search);
+      const typeParam = urlParams.get('type');
+      const selector = document.getElementById('mockApiSelector');
+      
+      if (typeParam && apiDataMock[typeParam]) {
+        selector.value = typeParam; // 更新下拉選單以配合網址參數
+      }
+      
+      renderResult(selector.value);
+    }
+
+    document.addEventListener('DOMContentLoaded', initDestinyResult);
+
+    const seasonMap = {
+      'light-spring':'spring','warm-spring':'spring','bright-spring':'spring',
+      'light-summer':'summer','cool-summer':'summer','soft-summer':'summer',
+      'soft-autumn':'autumn','warm-autumn':'autumn','deep-autumn':'autumn',
+      'bright-winter':'winter','cool-winter':'winter','deep-winter':'winter',
+    };
+
+    function renderResult(typeId, isNewTest = false) {
+      renderResultView(typeId);
+      
+      // 儲存使用者的命定色結果到 localStorage，讓 newaccount.html 可以讀取
+      localStorage.setItem('userColorType', typeId);
+
+      if(isNewTest && apiDataMock[typeId]) {
+        const today = new Date();
+        const dateString = `${today.getFullYear()}/${String(today.getMonth() + 1).padStart(2, '0')}/${String(today.getDate()).padStart(2, '0')}`;
+        
+        let savedHistory = JSON.parse(localStorage.getItem('appColorHistory') || '[]');
+        savedHistory.unshift({ date: dateString, title: apiDataMock[typeId].title });
+        if(savedHistory.length > 10) savedHistory.pop();
+        localStorage.setItem('appColorHistory', JSON.stringify(savedHistory));
+
+        // ================= 【新增：自動儲存至後端資料庫】 =================
+        // 當確定是「新測驗產生結果」時，同步將結果送到 api_save_history.php 存入 MySQL
+        const formData = new FormData();
+        // 將分析的命定色 ID 送往後端，例如：'cool-summer'
+        formData.append('season', typeId); 
+
+        fetch('api_save_history.php', {
+            method: 'POST',
+            body: formData
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                console.log('【後端同步】分析歷史紀錄已成功存入 MySQL 資料庫。');
+            } else {
+                console.warn('【後端同步提示】無法存入資料庫：' + data.message);
+                // 通常是因為使用者「還沒登入」，如果是訪客，這裡印出 warn 提示是正常的
+            }
+        })
+        .catch(error => {
+            console.error('【後端同步錯誤】網路或伺服器連線失敗：', error);
+        });
+        // =================================================================
+      }
+      
+      const sk = seasonMap[typeId] || 'default';
+      document.body.dataset.season = sk;
+      if(window.ThreeBG) ThreeBG.setSeason(sk);
+    }
+  </script>
+  <script src="js/three-bg.js"></script>
+</body>
+</html>
